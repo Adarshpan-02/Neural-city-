@@ -1,0 +1,896 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural City - Living Brain Network</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+        
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            cursor: move;
+        }
+        
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(5, 5, 15, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 12px;
+            color: #fff;
+            max-width: 280px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        #info-panel h1 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #ffffff;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+        
+        .stat {
+            margin: 8px 0;
+            font-size: 13px;
+            color: #cccccc;
+        }
+        
+        .stat-label {
+            color: #ffffff;
+            font-weight: 500;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(5, 5, 15, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            border-radius: 50px;
+            display: flex;
+            gap: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+        
+        .control-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: #fff;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+        
+        .control-btn.active {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        
+        #mode-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(5, 5, 15, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 15px 25px;
+            border-radius: 12px;
+            color: #ffffff;
+            font-weight: 300;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+            letter-spacing: 2px;
+            font-size: 12px;
+        }
+        
+        #instructions {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(5, 5, 15, 0.95);
+            backdrop-filter: blur(15px);
+            padding: 30px 40px;
+            border-radius: 15px;
+            color: #fff;
+            text-align: center;
+            pointer-events: none;
+            animation: fadeOut 5s forwards;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 100;
+        }
+        
+        #instructions h2 {
+            color: #ffffff;
+            margin-bottom: 20px;
+            font-size: 24px;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+        
+        #instructions p {
+            margin: 10px 0;
+            font-size: 16px;
+            color: #cccccc;
+        }
+        
+        @keyframes fadeOut {
+            0%, 75% { opacity: 1; }
+            100% { opacity: 0; pointer-events: none; }
+        }
+        
+        .pulse {
+            animation: pulse 3s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ffffff;
+            font-size: 20px;
+            text-align: center;
+            z-index: 1000;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-top: 2px solid #ffffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    
+    <div id="loading">
+        <div class="loading-spinner"></div>
+        <div>INITIALIZING NEURAL NETWORK</div>
+    </div>
+    
+    <div id="info-panel" style="display: none;">
+        <h1>NEURAL CITY</h1>
+        <div class="stat">
+            <span class="stat-label">Active Neurons:</span>
+            <span id="neuron-count">0</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Synaptic Activity:</span>
+            <span id="activity-level">0%</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Thought Flow:</span>
+            <span id="thought-flow">Calm</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Emotion State:</span>
+            <span id="emotion-state">Focused</span>
+        </div>
+    </div>
+    
+    <div id="mode-indicator" style="display: none;">
+        <div class="pulse">NEURAL ACTIVITY DETECTED</div>
+    </div>
+    
+    <div id="instructions" style="display: none;">
+        <h2>NAVIGATION</h2>
+        <p>🖱️ Drag to rotate and explore</p>
+        <p>🔍 Scroll to zoom in/out</p>
+        <p>👆 Touch & drag on mobile</p>
+    </div>
+    
+    <div id="controls" style="display: none;">
+        <button class="control-btn active" id="thinking-mode">Thinking</button>
+        <button class="control-btn" id="learning-mode">Learning</button>
+        <button class="control-btn" id="dreaming-mode">Dream</button>
+        <button class="control-btn" id="meditation-mode">Meditation</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer;
+        let neurons = [];
+        let particles = [];
+        let connections = [];
+        let galaxies = [];
+        let mode = 'thinking';
+        let time = 0;
+        
+        // Mouse controls
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let rotation = { x: 0.4, y: 0 };
+        let targetRotation = { x: 0.4, y: 0 };
+        let distance = 60;
+        let targetDistance = 60;
+        let autoRotate = true;
+        let autoRotateSpeed = 0.08;
+        
+        class Neuron {
+            constructor(x, y, z, size) {
+                this.position = new THREE.Vector3(x, y, z);
+                this.size = size;
+                this.activity = Math.random();
+                this.pulsePhase = Math.random() * Math.PI * 2;
+                this.baseHeight = y;
+                this.createMesh();
+            }
+            
+            createMesh() {
+                // Main structure - crystalline appearance
+                const geometry = new THREE.OctahedronGeometry(this.size, 0);
+                const material = new THREE.MeshPhongMaterial({
+                    color: 0xffffff,
+                    emissive: 0xaaccff,
+                    emissiveIntensity: 0.3,
+                    transparent: true,
+                    opacity: 0.7,
+                    shininess: 150,
+                    specular: 0xffffff
+                });
+                
+                this.mesh = new THREE.Mesh(geometry, material);
+                this.mesh.position.copy(this.position);
+                
+                // Core glow
+                const coreGeom = new THREE.SphereGeometry(this.size * 0.4, 16, 16);
+                const coreMat = new THREE.MeshBasicMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                this.core = new THREE.Mesh(coreGeom, coreMat);
+                this.core.position.copy(this.position);
+                
+                // Outer glow
+                const glowGeometry = new THREE.OctahedronGeometry(this.size * 1.5, 0);
+                const glowMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xaaccff,
+                    transparent: true,
+                    opacity: 0.1,
+                    side: THREE.BackSide
+                });
+                this.glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                this.glow.position.copy(this.position);
+                
+                scene.add(this.mesh);
+                scene.add(this.core);
+                scene.add(this.glow);
+            }
+            
+            update(delta) {
+                this.pulsePhase += delta * 1.5;
+                const pulse = Math.sin(this.pulsePhase) * 0.5 + 0.5;
+                
+                this.mesh.material.emissiveIntensity = 0.2 + pulse * this.activity * 0.5;
+                this.core.material.opacity = 0.6 + pulse * this.activity * 0.3;
+                this.glow.material.opacity = 0.05 + pulse * this.activity * 0.15;
+                
+                const float = Math.sin(this.pulsePhase * 0.4) * 0.3;
+                this.mesh.position.y = this.baseHeight + float;
+                this.core.position.y = this.baseHeight + float;
+                this.glow.position.y = this.baseHeight + float;
+                
+                this.mesh.rotation.x += delta * 0.2;
+                this.mesh.rotation.y += delta * 0.3;
+                this.glow.rotation.x -= delta * 0.15;
+                this.glow.rotation.y -= delta * 0.2;
+            }
+        }
+        
+        class ThoughtParticle {
+            constructor(start, end) {
+                this.start = start.clone();
+                this.end = end.clone();
+                this.progress = Math.random();
+                this.speed = 0.15 + Math.random() * 0.4;
+                this.createMesh();
+            }
+            
+            createMesh() {
+                const geometry = new THREE.SphereGeometry(0.2, 8, 8);
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 1
+                });
+                
+                this.mesh = new THREE.Mesh(geometry, material);
+                this.mesh.position.copy(this.start);
+                scene.add(this.mesh);
+                
+                const trailGeometry = new THREE.SphereGeometry(0.35, 8, 8);
+                const trailMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xaaccff,
+                    transparent: true,
+                    opacity: 0.3
+                });
+                this.trail = new THREE.Mesh(trailGeometry, trailMaterial);
+                this.trail.position.copy(this.start);
+                scene.add(this.trail);
+            }
+            
+            update(delta) {
+                this.progress += delta * this.speed;
+                
+                if (this.progress > 1) {
+                    this.progress = 0;
+                    this.start = neurons[Math.floor(Math.random() * neurons.length)].position.clone();
+                    this.end = neurons[Math.floor(Math.random() * neurons.length)].position.clone();
+                }
+                
+                const mid = this.start.clone().lerp(this.end, 0.5);
+                mid.y += 6;
+                
+                const t = this.progress;
+                const pos = new THREE.Vector3();
+                pos.x = (1 - t) * (1 - t) * this.start.x + 2 * (1 - t) * t * mid.x + t * t * this.end.x;
+                pos.y = (1 - t) * (1 - t) * this.start.y + 2 * (1 - t) * t * mid.y + t * t * this.end.y;
+                pos.z = (1 - t) * (1 - t) * this.start.z + 2 * (1 - t) * t * mid.z + t * t * this.end.z;
+                
+                this.mesh.position.copy(pos);
+                
+                const trailT = Math.max(0, this.progress - 0.2);
+                const trailPos = new THREE.Vector3();
+                trailPos.x = (1 - trailT) * (1 - trailT) * this.start.x + 2 * (1 - trailT) * trailT * mid.x + trailT * trailT * this.end.x;
+                trailPos.y = (1 - trailT) * (1 - trailT) * this.start.y + 2 * (1 - trailT) * trailT * mid.y + trailT * trailT * this.end.y;
+                trailPos.z = (1 - trailT) * (1 - trailT) * this.start.z + 2 * (1 - trailT) * trailT * mid.z + trailT * trailT * this.end.z;
+                this.trail.position.copy(trailPos);
+                
+                this.mesh.material.opacity = Math.sin(this.progress * Math.PI);
+                this.trail.material.opacity = Math.sin(this.progress * Math.PI) * 0.4;
+            }
+        }
+        
+        class AmbientParticle {
+            constructor() {
+                this.position = new THREE.Vector3(
+                    (Math.random() - 0.5) * 100,
+                    Math.random() * 40 + 5,
+                    (Math.random() - 0.5) * 100
+                );
+                this.velocity = new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.5,
+                    (Math.random() - 0.5) * 0.3,
+                    (Math.random() - 0.5) * 0.5
+                );
+                this.createMesh();
+            }
+            
+            createMesh() {
+                const geometry = new THREE.SphereGeometry(0.15, 6, 6);
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0xaaccff,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                this.mesh = new THREE.Mesh(geometry, material);
+                this.mesh.position.copy(this.position);
+                scene.add(this.mesh);
+            }
+            
+            update(delta) {
+                this.position.add(this.velocity.clone().multiplyScalar(delta));
+                
+                if (Math.abs(this.position.x) > 50) this.velocity.x *= -1;
+                if (this.position.y > 45 || this.position.y < 5) this.velocity.y *= -1;
+                if (Math.abs(this.position.z) > 50) this.velocity.z *= -1;
+                
+                this.mesh.position.copy(this.position);
+                this.mesh.material.opacity = 0.4 + Math.sin(time * 2 + this.position.x) * 0.3;
+            }
+        }
+        
+        class Galaxy {
+            constructor() {
+                this.position = new THREE.Vector3(0, 0, 0);
+                this.createMesh();
+            }
+            
+            createMesh() {
+                // Create spiral galaxy shape
+                const galaxyGeometry = new THREE.BufferGeometry();
+                const galaxyVertices = [];
+                const galaxyColors = [];
+                
+                // Galaxy core and spiral arms
+                const particleCount = 3000;
+                for (let i = 0; i < particleCount; i++) {
+                    const radius = Math.pow(Math.random(), 0.5) * 25;
+                    const spinAngle = radius * 0.3;
+                    const branchAngle = ((i % 3) * Math.PI * 2) / 3;
+                    
+                    const randomX = Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 3;
+                    const randomY = Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 1;
+                    const randomZ = Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 3;
+                    
+                    const x = Math.cos(branchAngle + spinAngle) * radius + randomX;
+                    const y = randomY;
+                    const z = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+                    
+                    galaxyVertices.push(x, y, z);
+                    
+                    // Color based on distance from center
+                    const color = new THREE.Color();
+                    const intensity = 1 - (radius / 25);
+                    color.setHSL(0.6, 0.5, 0.3 + intensity * 0.4);
+                    galaxyColors.push(color.r, color.g, color.b);
+                }
+                
+                galaxyGeometry.setAttribute('position', new THREE.Float32BufferAttribute(galaxyVertices, 3));
+                galaxyGeometry.setAttribute('color', new THREE.Float32BufferAttribute(galaxyColors, 3));
+                
+                const galaxyMaterial = new THREE.PointsMaterial({
+                    size: 0.4,
+                    transparent: true,
+                    opacity: 0.8,
+                    vertexColors: true,
+                    blending: THREE.AdditiveBlending
+                });
+                
+                this.mesh = new THREE.Points(galaxyGeometry, galaxyMaterial);
+                scene.add(this.mesh);
+            }
+            
+            update(delta) {
+                this.mesh.rotation.y += delta * 0.01;
+            }
+        }
+        
+        function init() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x000000, 80, 250);
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            updateCameraPosition();
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            // Realistic space lighting
+            const ambientLight = new THREE.AmbientLight(0x222244, 0.4);
+            scene.add(ambientLight);
+            
+            // Distant star light
+            const starLight = new THREE.DirectionalLight(0xffffff, 0.5);
+            starLight.position.set(100, 100, 50);
+            scene.add(starLight);
+            
+            // Nebula glow lights
+            const nebulaLight1 = new THREE.PointLight(0x6688cc, 1.5, 150);
+            nebulaLight1.position.set(50, 40, 50);
+            scene.add(nebulaLight1);
+            
+            const nebulaLight2 = new THREE.PointLight(0x8866aa, 1.2, 150);
+            nebulaLight2.position.set(-50, 40, -50);
+            scene.add(nebulaLight2);
+            
+            const nebulaLight3 = new THREE.PointLight(0x88aacc, 1, 120);
+            nebulaLight3.position.set(0, 60, 0);
+            scene.add(nebulaLight3);
+            
+            createNeuralNetwork();
+            createStarField();
+            createDistantGalaxies();
+            
+            setupControls();
+            
+            window.addEventListener('resize', onWindowResize);
+            document.getElementById('thinking-mode').addEventListener('click', () => setMode('thinking'));
+            document.getElementById('learning-mode').addEventListener('click', () => setMode('learning'));
+            document.getElementById('dreaming-mode').addEventListener('click', () => setMode('dreaming'));
+            document.getElementById('meditation-mode').addEventListener('click', () => setMode('meditation'));
+            
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('info-panel').style.display = 'block';
+            document.getElementById('mode-indicator').style.display = 'block';
+            document.getElementById('instructions').style.display = 'block';
+            document.getElementById('controls').style.display = 'flex';
+            
+            animate();
+        }
+        
+        function createStarField() {
+            const starGeometry = new THREE.BufferGeometry();
+            const starVertices = [];
+            const starColors = [];
+            
+            // Create stars in all directions - full sphere
+            for (let i = 0; i < 8000; i++) {
+                // Spherical distribution
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+                const radius = 300 + Math.random() * 400;
+                
+                const x = radius * Math.sin(phi) * Math.cos(theta);
+                const y = radius * Math.sin(phi) * Math.sin(theta);
+                const z = radius * Math.cos(phi);
+                
+                starVertices.push(x, y, z);
+                
+                const color = new THREE.Color();
+                const temp = Math.random();
+                if (temp > 0.8) {
+                    color.setHSL(0.15, 0.8, 0.9); // Orange-white hot stars
+                } else if (temp > 0.5) {
+                    color.setHSL(0.6, 0.2, 1); // White stars
+                } else {
+                    color.setHSL(0.55, 0.4, 0.8); // Cool white-grey stars
+                }
+                starColors.push(color.r, color.g, color.b);
+            }
+            
+            starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+            starGeometry.setAttribute('color', new THREE.Float32BufferAttribute(starColors, 3));
+            
+            const starMaterial = new THREE.PointsMaterial({
+                size: 0.8,
+                transparent: true,
+                opacity: 0.9,
+                vertexColors: true
+            });
+            
+            const stars = new THREE.Points(starGeometry, starMaterial);
+            scene.add(stars);
+        }
+        
+        function createDistantGalaxies() {
+            // Create distant galaxies in all directions
+            const galaxyPositions = [
+                { theta: 0, phi: Math.PI / 4, distance: 500 },
+                { theta: Math.PI / 2, phi: Math.PI / 3, distance: 550 },
+                { theta: Math.PI, phi: Math.PI / 4, distance: 480 },
+                { theta: 3 * Math.PI / 2, phi: Math.PI / 3, distance: 520 },
+                { theta: Math.PI / 4, phi: -Math.PI / 6, distance: 600 },
+                { theta: 5 * Math.PI / 4, phi: -Math.PI / 5, distance: 580 },
+                { theta: Math.PI / 3, phi: Math.PI / 2.5, distance: 490 },
+                { theta: 4 * Math.PI / 3, phi: Math.PI / 2.8, distance: 510 }
+            ];
+            
+            galaxyPositions.forEach(pos => {
+                const galaxy = new Galaxy();
+                
+                const x = pos.distance * Math.sin(pos.phi) * Math.cos(pos.theta);
+                const y = pos.distance * Math.sin(pos.phi) * Math.sin(pos.theta);
+                const z = pos.distance * Math.cos(pos.phi);
+                
+                galaxy.mesh.position.set(x, y, z);
+                galaxy.position.set(x, y, z);
+                
+                // Random rotation for variety
+                galaxy.mesh.rotation.x = Math.random() * Math.PI;
+                galaxy.mesh.rotation.y = Math.random() * Math.PI;
+                galaxy.mesh.rotation.z = Math.random() * Math.PI;
+                
+                // Scale based on distance (farther = smaller)
+                const scale = 0.8 + Math.random() * 0.4;
+                galaxy.mesh.scale.set(scale, scale, scale);
+                
+                galaxies.push(galaxy);
+            });
+        }
+        
+        function createNeuralNetwork() {
+            const gridSize = 7;
+            const spacing = 10;
+            
+            for (let x = -gridSize; x <= gridSize; x++) {
+                for (let z = -gridSize; z <= gridSize; z++) {
+                    if (Math.random() > 0.45) {
+                        const height = Math.random() * 12 + 5;
+                        const neuron = new Neuron(
+                            x * spacing + (Math.random() - 0.5) * 6,
+                            height,
+                            z * spacing + (Math.random() - 0.5) * 6,
+                            0.6 + Math.random() * 0.8
+                        );
+                        neurons.push(neuron);
+                    }
+                }
+            }
+            
+            neurons.forEach((neuron, i) => {
+                const numConnections = 2 + Math.floor(Math.random() * 4);
+                for (let j = 0; j < numConnections; j++) {
+                    const targetIndex = Math.floor(Math.random() * neurons.length);
+                    if (targetIndex !== i) {
+                        const distance = neuron.position.distanceTo(neurons[targetIndex].position);
+                        if (distance < 35) {
+                            createConnection(neuron, neurons[targetIndex]);
+                        }
+                    }
+                }
+            });
+            
+            for (let i = 0; i < 120; i++) {
+                const start = neurons[Math.floor(Math.random() * neurons.length)].position;
+                const end = neurons[Math.floor(Math.random() * neurons.length)].position;
+                particles.push(new ThoughtParticle(start, end));
+            }
+        }
+        
+        function createConnection(neuron1, neuron2) {
+            const curve = new THREE.QuadraticBezierCurve3(
+                neuron1.position.clone(),
+                new THREE.Vector3(
+                    (neuron1.position.x + neuron2.position.x) / 2,
+                    Math.max(neuron1.position.y, neuron2.position.y) + 5,
+                    (neuron1.position.z + neuron2.position.z) / 2
+                ),
+                neuron2.position.clone()
+            );
+            
+            const points = curve.getPoints(30);
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            
+            // Create thicker tube geometry for connections
+            const tubeGeometry = new THREE.TubeGeometry(curve, 30, 0.15, 8, false);
+            const tubeMaterial = new THREE.MeshBasicMaterial({
+                color: 0x8899bb,
+                transparent: true,
+                opacity: 0.25
+            });
+            const tube = new THREE.Mesh(tubeGeometry, tubeMaterial);
+            scene.add(tube);
+            
+            // Add inner glow line
+            const lineMaterial = new THREE.LineBasicMaterial({
+                color: 0xaaccff,
+                transparent: true,
+                opacity: 0.4,
+                linewidth: 2
+            });
+            const line = new THREE.Line(geometry, lineMaterial);
+            scene.add(line);
+            
+            connections.push({ line, material: lineMaterial, tube, tubeMaterial });
+        }
+        
+        function setupControls() {
+            const container = renderer.domElement;
+            
+            container.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                autoRotate = false;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            
+            container.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    const deltaX = e.clientX - previousMousePosition.x;
+                    const deltaY = e.clientY - previousMousePosition.y;
+                    
+                    targetRotation.y += deltaX * 0.005;
+                    targetRotation.x += deltaY * 0.005;
+                    targetRotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, targetRotation.x));
+                    
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                }
+            });
+            
+            container.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+            
+            container.addEventListener('mouseleave', () => {
+                isDragging = false;
+            });
+            
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                targetDistance += e.deltaY * 0.05;
+                targetDistance = Math.max(20, Math.min(150, targetDistance));
+            });
+            
+            // Touch controls
+            let touchStartPos = null;
+            let touchStartDistance = 0;
+            
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    autoRotate = false;
+                    touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    touchStartDistance = Math.sqrt(dx * dx + dy * dy);
+                }
+            });
+            
+            container.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches.length === 1 && isDragging && touchStartPos) {
+                    const deltaX = e.touches[0].clientX - touchStartPos.x;
+                    const deltaY = e.touches[0].clientY - touchStartPos.y;
+                    
+                    targetRotation.y += deltaX * 0.005;
+                    targetRotation.x += deltaY * 0.005;
+                    targetRotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, targetRotation.x));
+                    
+                    touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const delta = distance - touchStartDistance;
+                    
+                    targetDistance -= delta * 0.1;
+                    targetDistance = Math.max(20, Math.min(150, targetDistance));
+                    touchStartDistance = distance;
+                }
+            });
+            
+            container.addEventListener('touchend', () => {
+                isDragging = false;
+                touchStartPos = null;
+            });
+        }
+        
+        function updateCameraPosition() {
+            rotation.x += (targetRotation.x - rotation.x) * 0.1;
+            rotation.y += (targetRotation.y - rotation.y) * 0.1;
+            distance += (targetDistance - distance) * 0.1;
+            
+            if (autoRotate) {
+                rotation.y += autoRotateSpeed * 0.016;
+            }
+            
+            const target = new THREE.Vector3(0, 10, 0);
+            camera.position.x = target.x + Math.sin(rotation.y) * Math.cos(rotation.x) * distance;
+            camera.position.y = target.y + Math.sin(rotation.x) * distance;
+            camera.position.z = target.z + Math.cos(rotation.y) * Math.cos(rotation.x) * distance;
+            camera.lookAt(target);
+        }
+        
+        function setMode(newMode) {
+            mode = newMode;
+            
+            document.querySelectorAll('.control-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`${newMode}-mode`).classList.add('active');
+            
+            const modeText = {
+                'thinking': 'ANALYTICAL MODE',
+                'learning': 'LEARNING ACTIVE',
+                'dreaming': 'DREAM STATE',
+                'meditation': 'MEDITATION MODE'
+            };
+            document.querySelector('#mode-indicator div').textContent = modeText[newMode];
+            
+            switch(newMode) {
+                case 'learning':
+                    neurons.forEach(n => n.activity = Math.random() * 0.4 + 0.6);
+                    autoRotateSpeed = 0.12;
+                    break;
+                case 'dreaming':
+                    neurons.forEach(n => n.activity = Math.random());
+                    autoRotateSpeed = 0.18;
+                    break;
+                case 'meditation':
+                    neurons.forEach(n => n.activity = 0.3);
+                    autoRotateSpeed = 0.04;
+                    break;
+                default:
+                    neurons.forEach(n => n.activity = Math.random() * 0.4 + 0.4);
+                    autoRotateSpeed = 0.08;
+            }
+        }
+        
+        function updateStats() {
+            const activeNeurons = neurons.filter(n => n.activity > 0.5).length;
+            const activityLevel = Math.floor((activeNeurons / neurons.length) * 100);
+            
+            document.getElementById('neuron-count').textContent = activeNeurons;
+            document.getElementById('activity-level').textContent = `${activityLevel}%`;
+            
+            const thoughtFlow = activityLevel > 70 ? 'Intense' : activityLevel > 40 ? 'Active' : 'Calm';
+            document.getElementById('thought-flow').textContent = thoughtFlow;
+            
+            const emotionStates = {
+                'thinking': 'Focused',
+                'learning': 'Curious',
+                'dreaming': 'Creative',
+                'meditation': 'Peaceful'
+            };
+            document.getElementById('emotion-state').textContent = emotionStates[mode];
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = 0.016;
+            time += delta;
+            
+            updateCameraPosition();
+            
+            neurons.forEach(neuron => neuron.update(delta));
+            particles.forEach(particle => particle.update(delta));
+            galaxies.forEach(galaxy => galaxy.update(delta));
+            
+            connections.forEach(conn => {
+                if (mode === 'meditation') {
+                    const opacity = 0.18 + Math.sin(time * 1.5) * 0.1;
+                    conn.material.opacity = opacity * 0.6;
+                    conn.tubeMaterial.opacity = opacity;
+                } else if (mode === 'dreaming') {
+                    const opacity = 0.15 + Math.random() * 0.3;
+                    conn.material.opacity = opacity * 0.6;
+                    conn.tubeMaterial.opacity = opacity;
+                } else if (mode === 'learning') {
+                    const opacity = 0.3 + Math.sin(time * 2.5) * 0.15;
+                    conn.material.opacity = opacity * 0.6;
+                    conn.tubeMaterial.opacity = opacity;
+                } else {
+                    conn.material.opacity = 0.4;
+                    conn.tubeMaterial.opacity = 0.25;
+                }
+            });
+            
+            if (Math.floor(time * 2) !== Math.floor((time - delta) * 2)) {
+                updateStats();
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        init();
+    </script>
+</body>
+</html>
